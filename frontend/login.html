@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - Tu tienda rapidita | Tienda MAXI.COM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="icon"
+      type="image/vnd.icon"
+      href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRvkH3i82pgPFW-To31_tTwLR8zedDk1ukpWg&s"
+    />
+  </head>
+  <body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="bg-white p-8 rounded shadow w-full max-w-md">
+      <h1 class="text-2xl font-bold mb-6">Iniciar Sesión</h1>
+      <input id="email" placeholder="Email" class="border p-2 w-full mb-3" />
+      <input
+        id="password"
+        type="password"
+        placeholder="Contraseña"
+        class="border p-2 w-full mb-3"
+      />
+      <button
+        onclick="login()"
+        class="bg-blue-600 text-white px-4 py-2 rounded w-full"
+      >
+        Entrar
+      </button>
+      <p class="mt-4 text-center">
+        <small
+          >¿Primera vez?
+          <a
+            onclick="registrar()"
+            class="text-green-600 underline cursor-pointer"
+            >Regístrate</a
+          ></small
+        >
+      </p>
+    </div>
+
+    <script>
+      const API = "http://localhost:5000/api";
+
+      async function login() {
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+        const res = await fetch(`${API}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          localStorage.setItem("token", data.token);
+          window.location.href = "admin.html";
+        } else {
+          alert("Error: " + data.error);
+        }
+      }
+
+      async function registrar() {
+        const email = prompt("Email:");
+        const nombre = prompt("Nombre:");
+        const password = prompt("Contraseña:");
+        if (!email || !nombre || !password) return;
+        const res = await fetch(`${API}/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nombre, email, password }),
+        });
+        const data = await res.json();
+        alert(data.message || data.error);
+      }
+    </script>
+  </body>
+</html>

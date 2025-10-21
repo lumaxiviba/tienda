@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tu tienda rapidita | Tienda MAXI.COM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="icon"
+      type="image/vnd.icon"
+      href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRvkH3i82pgPFW-To31_tTwLR8zedDk1ukpWg&s"
+    />
+  </head>
+  <body class="bg-gray-50">
+    <nav class="bg-blue-600 text-white p-4">
+      <a href="index.html" class="underline">← Volver</a>
+    </nav>
+
+    <div class="container mx-auto p-6">
+      <div id="detalle" class="bg-white rounded-lg shadow p-6">
+        <p>Cargando...</p>
+      </div>
+    </div>
+
+    <script>
+      const API = "http://localhost:5000/api";
+      const id = new URLSearchParams(window.location.search).get("id");
+
+      async function cargar() {
+        const resP = await fetch(`${API}/productos`);
+        const productos = await resP.json();
+        const prod = productos.find((p) => p.id == id);
+
+        if (!prod)
+          return (document.getElementById("detalle").innerHTML =
+            "<p>Producto no encontrado</p>");
+
+        const resI = await fetch(`${API}/imagenes/producto/${id}`);
+        const imagenes = await resI.json();
+
+        document.getElementById("detalle").innerHTML = `
+        <h1 class="text-2xl font-bold mb-4">${prod.nombre}</h1>
+        <p class="text-gray-700 mb-2"><strong>Precio:</strong> $${
+          prod.precio
+        }</p>
+        <p class="text-gray-700 mb-6">${prod.descripcion}</p>
+        <h2 class="text-xl font-semibold mb-3">Imágenes</h2>
+        <div class="flex space-x-2 overflow-x-auto pb-2">
+          ${imagenes
+            .map(
+              (img) =>
+                `<img src="${img.url}" class="w-32 h-32 object-cover rounded" alt="Img">`
+            )
+            .join("")}
+        </div>
+      `;
+      }
+
+      cargar();
+    </script>
+  </body>
+</html>

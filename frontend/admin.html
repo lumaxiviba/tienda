@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tu tienda rapidita | Tienda MAXI.COM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="icon"
+      type="image/vnd.icon"
+      href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRvkH3i82pgPFW-To31_tTwLR8zedDk1ukpWg&s"
+    />
+  </head>
+  <body class="bg-gray-100">
+    <nav class="bg-blue-600 text-white p-4 flex justify-between items-center">
+      <h1 class="font-bold text-xl">Panel de Administración</h1>
+      <button
+        onclick="logout()"
+        class="bg-red-500 px-4 py-2 rounded hover:bg-red-600"
+      >
+        Cerrar Sesión
+      </button>
+    </nav>
+
+    <div class="container mx-auto p-6 space-y-10">
+      <!-- Crear Categoría -->
+      <section class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-xl font-bold mb-4">Crear Categoría</h2>
+        <input
+          id="nombreCat"
+          placeholder="Nombre de categoría"
+          class="border p-2 w-full mb-3"
+        />
+        <button
+          onclick="crearCategoria()"
+          class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+        >
+          Agregar
+        </button>
+      </section>
+
+      <!-- Crear Producto -->
+      <section class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-xl font-bold mb-4">Crear Producto</h2>
+        <input
+          id="nombreProd"
+          placeholder="Nombre"
+          class="border p-2 w-full mb-2"
+        />
+        <textarea
+          id="descProd"
+          placeholder="Descripción"
+          class="border p-2 w-full mb-2"
+        ></textarea>
+        <input
+          id="precioProd"
+          type="number"
+          step="0.01"
+          placeholder="Precio"
+          class="border p-2 w-full mb-2"
+        />
+        <select id="catProd" class="border p-2 w-full mb-3"></select>
+        <button
+          onclick="crearProducto()"
+          class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+        >
+          Crear Producto
+        </button>
+      </section>
+
+      <!-- Agregar Imagen -->
+      <section class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-xl font-bold mb-4">Agregar Imagen a Producto</h2>
+        <input
+          id="urlImg"
+          placeholder="URL de la imagen"
+          class="border p-2 w-full mb-2"
+        />
+        <select id="prodImg" class="border p-2 w-full mb-3"></select>
+        <button
+          onclick="crearImagen()"
+          class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+        >
+          Agregar Imagen
+        </button>
+      </section>
+
+      <!-- Lista de Productos (Editar/Eliminar) -->
+      <section class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-xl font-bold mb-4">Productos Existentes</h2>
+        <div id="lista-productos" class="space-y-3">
+          <p>Cargando productos...</p>
+        </div>
+      </section>
+
+      <!-- Lista de Categorías (Eliminar) -->
+      <section class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-xl font-bold mb-4">Categorías Existentes</h2>
+        <div id="lista-categorias" class="flex flex-wrap gap-2">
+          <p>Cargando categorías...</p>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const API = "http://localhost:5000/api";
+      const token = localStorage.getItem("token");
+
+      // Si no hay token, redirigir al login
+      if (!token) {
+        window.location.href = "login.html";
+      }
+
+      const authHeaders = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      };
+
+      // Cargar todos los datos al inicio
+      async function cargarDatos() {
+        await cargarCategoriasSelect(); // Para formularios
+        await cargarListaCategorias(); // Para eliminar
+        await cargarListaProductos(); // Para editar/eliminar
+        await cargarProductosSelect(); // Para imágenes
+      }
+
+      // === 1. Cargar select de categorías (para crear producto)
+      async function cargarCategoriasSelect() {
+        const res = await fetch(`${API}/categorias`);
+        const cats = await res.json();
+        const select = document.getElementById("catProd");
+        select.innerHTML = "";
+
+        if (cats.length === 0) {
+          const opt = document.createElement("option");
+          opt.textContent = "No hay categorías";
+          opt.disabled = true;
+          select.appendChild(opt);
+          return;
+        }
+
+        cats.forEach((cat) => {
+          const opt = document.createElement("option");
+          opt.value = cat.id;
+          opt.textContent = cat.nombre;
+          select.appendChild(opt);
+        });
+      }
+
+      // === 2. Cargar lista de categorías (para eliminar)
+      async function cargarListaCategorias() {
+        const res = await fetch(`${API}/categorias`);
+        const cats = await res.json();
+        const cont = document.getElementById("lista-categorias");
+        cont.innerHTML = "";
+
+        if (cats.length === 0) {
+          cont.innerHTML = '<p class="text-gray-500">No hay categorías</p>';
+          return;
+        }
+
+        cats.forEach((cat) => {
+          const badge = document.createElement("span");
+          badge.className =
+            "inline-flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm";
+          badge.innerHTML = `
+          ${cat.nombre}
+          <button onclick="eliminarCategoria(${cat.id})" class="ml-1 text-red-500 hover:text-red-700">×</button>
+        `;
+          cont.appendChild(badge);
+        });
+      }
+
+      // === 3. Cargar lista de productos (para editar/eliminar)
+      async function cargarListaProductos() {
+        const res = await fetch(`${API}/productos`);
+        const prods = await res.json();
+        const cont = document.getElementById("lista-productos");
+        cont.innerHTML = "";
+
+        if (prods.length === 0) {
+          cont.innerHTML = '<p class="text-gray-500">No hay productos</p>';
+          return;
+        }
+
+        prods.forEach((prod) => {
+          const div = document.createElement("div");
+          div.className = "border rounded p-3 space-y-2";
+          div.innerHTML = `
+          <input id="edit-nombre-${prod.id}" value="${
+            prod.nombre
+          }" class="font-bold w-full p-1 border-b">
+          <textarea id="edit-desc-${
+            prod.id
+          }" class="text-sm w-full p-1 border" rows="2">${
+            prod.descripcion || ""
+          }</textarea>
+          <input id="edit-precio-${prod.id}" type="number" step="0.01" value="${
+            prod.precio
+          }" class="w-24 p-1 border">
+          <select id="edit-cat-${prod.id}" class="p-1 border text-sm"></select>
+          <div class="flex gap-2 mt-2">
+            <button onclick="actualizarProducto(${
+              prod.id
+            })" class="bg-blue-600 text-white text-xs px-3 py-1 rounded">Guardar</button>
+            <button onclick="eliminarProducto(${
+              prod.id
+            })" class="bg-red-600 text-white text-xs px-3 py-1 rounded">Eliminar</button>
+          </div>
+        `;
+          cont.appendChild(div);
+
+          // Cargar categorías en el select de edición
+          const select = document.getElementById(`edit-cat-${prod.id}`);
+          fetch(`${API}/categorias`)
+            .then((r) => r.json())
+            .then((cats) => {
+              cats.forEach((c) => {
+                const opt = document.createElement("option");
+                opt.value = c.id;
+                opt.textContent = c.nombre;
+                if (c.id == prod.categoria_id) opt.selected = true;
+                select.appendChild(opt);
+              });
+            });
+        });
+      }
+
+      // === 4. Cargar select de productos (para agregar imagen)
+      async function cargarProductosSelect() {
+        const res = await fetch(`${API}/productos`);
+        const prods = await res.json();
+        const select = document.getElementById("prodImg");
+        select.innerHTML = "";
+
+        if (prods.length === 0) {
+          const opt = document.createElement("option");
+          opt.textContent = "No hay productos";
+          opt.disabled = true;
+          select.appendChild(opt);
+          return;
+        }
+
+        prods.forEach((p) => {
+          const opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = p.nombre;
+          select.appendChild(opt);
+        });
+      }
+
+      // === CREAR ===
+      async function crearCategoria() {
+        const nombre = document.getElementById("nombreCat").value.trim();
+        if (!nombre) return alert("Nombre requerido");
+
+        const res = await fetch(`${API}/categorias`, {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({ nombre }),
+        });
+
+        if (res.ok) {
+          document.getElementById("nombreCat").value = "";
+          cargarDatos(); // Recargar todo
+        } else {
+          const error = await res.json();
+          alert("Error: " + error.error);
+        }
+      }
+
+      async function crearProducto() {
+        const nombre = document.getElementById("nombreProd").value.trim();
+        const descripcion = document.getElementById("descProd").value;
+        const precio = document.getElementById("precioProd").value;
+        const categoria_id = document.getElementById("catProd").value;
+
+        if (!nombre || !precio || !categoria_id)
+          return alert("Completa todos los campos");
+
+        const res = await fetch(`${API}/productos`, {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({ nombre, descripcion, precio, categoria_id }),
+        });
+
+        if (res.ok) {
+          document.getElementById("nombreProd").value = "";
+          document.getElementById("descProd").value = "";
+          document.getElementById("precioProd").value = "";
+          cargarDatos();
+        } else {
+          const error = await res.json();
+          alert("Error: " + error.error);
+        }
+      }
+
+      async function crearImagen() {
+        const url = document.getElementById("urlImg").value.trim();
+        const producto_id = document.getElementById("prodImg").value;
+
+        if (!url || !producto_id) return alert("Completa todos los campos");
+
+        const res = await fetch(`${API}/imagenes`, {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({ url, producto_id }),
+        });
+
+        if (res.ok) {
+          alert("Imagen agregada");
+          document.getElementById("urlImg").value = "";
+        } else {
+          const error = await res.json();
+          alert("Error: " + error.error);
+        }
+      }
+
+      // === EDITAR / ELIMINAR ===
+      async function actualizarProducto(id) {
+        const nombre = document
+          .getElementById(`edit-nombre-${id}`)
+          .value.trim();
+        const descripcion = document.getElementById(`edit-desc-${id}`).value;
+        const precio = document.getElementById(`edit-precio-${id}`).value;
+        const categoria_id = document.getElementById(`edit-cat-${id}`).value;
+
+        if (!nombre || !precio || !categoria_id)
+          return alert("Completa todos los campos");
+
+        const res = await fetch(`${API}/productos/${id}`, {
+          method: "PUT",
+          headers: authHeaders,
+          body: JSON.stringify({ nombre, descripcion, precio, categoria_id }),
+        });
+
+        if (res.ok) {
+          alert("Producto actualizado");
+        } else {
+          const error = await res.json();
+          alert("Error: " + error.error);
+        }
+      }
+
+      async function eliminarProducto(id) {
+        if (
+          !confirm("¿Eliminar este producto? Esta acción no se puede deshacer.")
+        )
+          return;
+
+        const res = await fetch(`${API}/productos/${id}`, {
+          method: "DELETE",
+          headers: authHeaders,
+        });
+
+        if (res.ok) {
+          cargarListaProductos(); // Refrescar lista
+        } else {
+          const error = await res.json();
+          alert("Error: " + error.error);
+        }
+      }
+
+      async function eliminarCategoria(id) {
+        if (
+          !confirm(
+            "¿Eliminar esta categoría? Los productos seguirán existiendo, pero sin categoría."
+          )
+        )
+          return;
+
+        const res = await fetch(`${API}/categorias/${id}`, {
+          method: "DELETE",
+          headers: authHeaders,
+        });
+
+        if (res.ok) {
+          cargarDatos(); // Recargar todo
+        } else {
+          const error = await res.json();
+          alert("Error: " + error.error);
+        }
+      }
+
+      // === CERRAR SESIÓN ===
+      function logout() {
+        localStorage.removeItem("token");
+        window.location.href = "/"; // Vuelve al inicio
+      }
+
+      // Iniciar carga
+      cargarDatos();
+    </script>
+  </body>
+</html>
